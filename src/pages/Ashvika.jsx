@@ -1494,11 +1494,28 @@ function Flake({ x, y, s, rot }) {
   );
 }
 
+const snowfall = Array.from({ length: 28 }, (_, i) => ({
+  left: `${(i * 37 + 5) % 100}%`,
+  size: 3 + (i % 4) * 2,
+  duration: 5 + (i % 5),
+  delay: (i % 9) * 0.6,
+}));
+
+const pipLines = [
+  "Hi Ashvika! I'm Pip!",
+  "Brrr… I love warm hugs from far away!",
+  "Want to build a snow fort?",
+  "You sparkle more than the snow!",
+];
+
 function FrozenWonder({ onMagic }) {
+  const reduced = useReducedMotion();
   const stage = useRef(null);
   const last = useRef({ x: -999, y: -999 });
   const counter = useRef(0);
+  const pip = useAnimationControls();
   const [flakes, setFlakes] = useState([]);
+  const [line, setLine] = useState(-1);
 
   const add = (e) => {
     const r = stage.current.getBoundingClientRect();
@@ -1515,17 +1532,26 @@ function FrozenWonder({ onMagic }) {
 
   const move = (e) => {
     const r = stage.current.getBoundingClientRect();
-    if (
-      Math.hypot(
-        e.clientX - r.left - last.current.x,
-        e.clientY - r.top - last.current.y,
-      ) > 36
-    )
-      add(e);
+    const dx = e.clientX - r.left - last.current.x;
+    const dy = e.clientY - r.top - last.current.y;
+    if (Math.hypot(dx, dy) > 36) add(e);
+  };
+
+  const hello = (e) => {
+    setLine((n) => (n + 1) % pipLines.length);
+    onMagic(2);
+    sparkle(e.clientX, e.clientY, 18);
+    if (!reduced)
+      pip.start({
+        y: [0, -35, 0],
+        rotate: [0, -8, 8, 0],
+        transition: { duration: 0.7 },
+      });
   };
 
   const letGo = () => {
     setFlakes([]);
+    setLine(-1);
     const r = stage.current.getBoundingClientRect();
     sparkle(r.left + r.width / 2, r.top + r.height / 2, 30);
   };
@@ -1533,36 +1559,119 @@ function FrozenWonder({ onMagic }) {
   return (
     <section className="relative z-10 px-4 py-20 sm:py-28">
       <SectionHead title="Frozen wonderland ❄️" color="#7CC4F5">
-        Let it go! Enter a world of ice and snow.
+        Let it go! Tap the snowman to say hello.
       </SectionHead>
 
       <div
         ref={stage}
         onPointerDown={add}
         onPointerMove={move}
-        className="relative mx-auto mt-10 h-[300px] w-full max-w-3xl cursor-crosshair select-none overflow-hidden rounded-[2.5rem] ring-1 ring-white/25 sm:h-[380px]"
+        className="relative mx-auto mt-10 h-[420px] w-full max-w-3xl cursor-crosshair select-none overflow-hidden rounded-[2.5rem] ring-1 ring-white/25 sm:h-[480px]"
         style={{
           touchAction: "pan-y",
-          background: "linear-gradient(160deg,#0B2A55,#1B5FA8 55%,#7CC4F5)",
+          background: "linear-gradient(180deg,#0B2A55,#1B5FA8 60%,#9ADCFF)",
         }}
       >
-        <div className="pointer-events-none absolute -left-10 top-0 h-48 w-48 rounded-full bg-cyan-300/30 blur-[70px]" />
-        <div className="pointer-events-none absolute -right-10 bottom-0 h-56 w-56 rounded-full bg-indigo-300/30 blur-[80px]" />
-        <span
+        {/* ice castle and snow hills */}
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 right-4 text-7xl opacity-60 sm:text-8xl"
+          viewBox="0 0 400 220"
+          preserveAspectRatio="xMidYMax slice"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[65%] w-full"
         >
-          🏰
-        </span>
-        <span
+          <g fill="#CDEFFF" stroke="#fff" strokeWidth="2" opacity="0.85">
+            <path d="M140 180V100l15-45 15 45v80z" />
+            <path d="M230 180V100l15-45 15 45v80z" />
+            <path d="M175 180V70l25-65 25 65v110z" />
+            <path d="M165 180v-55h70v55z" />
+          </g>
+          <path d="M188 180v-25q12-22 24 0v25z" fill="#1B5FA8" />
+          <path d="M0 175Q90 135 200 180T400 165V220H0z" fill="#E8F7FF" />
+          <path d="M0 200Q130 170 260 205T400 195V220H0z" fill="#fff" />
+        </svg>
+
+        {/* falling snow */}
+        {!reduced &&
+          snowfall.map((s, i) => (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-full bg-white"
+              style={{ left: s.left, width: s.size, height: s.size }}
+              initial={{ top: "-5%" }}
+              animate={{ top: "105%" }}
+              transition={{
+                duration: s.duration,
+                delay: s.delay,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
+          ))}
+
+        {/* Pip the snowman */}
+        <motion.button
+          type="button"
+          onClick={hello}
+          animate={pip}
+          aria-label="Say hello to Pip the snowman"
+          className="absolute bottom-4 left-[12%] w-32 outline-none focus-visible:ring-4 focus-visible:ring-white sm:w-40"
+        >
+          <svg viewBox="0 0 120 150" className="w-full overflow-visible">
+            <g fill="#fff" stroke="#9CCBEA" strokeWidth="2">
+              <circle cx="60" cy="108" r="40" />
+              <circle cx="60" cy="52" r="30" />
+            </g>
+            <path
+              d="M24 96L6 82M96 96l18-14"
+              stroke="#8B5E3C"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <circle cx="6" cy="82" r="8" fill="#FF8FC7" />
+            <circle cx="114" cy="82" r="8" fill="#FF8FC7" />
+            <path d="M31 40Q34 8 60 10t29 30z" fill="#2BB5A8" />
+            <rect x="28" y="35" width="64" height="9" rx="4" fill="#1C8C82" />
+            <circle cx="60" cy="10" r="8" fill="#FFE9A0" />
+            <circle cx="49" cy="55" r="4" fill="#1B0F45" />
+            <circle cx="71" cy="55" r="4" fill="#1B0F45" />
+            <circle cx="60" cy="63" r="5" fill="#4C5BD4" />
+            <path
+              d="M49 71q11 8 22 0"
+              fill="none"
+              stroke="#1B0F45"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M37 77q23 12 46 0v10q-23 12-46 0zM72 86l12 28-12 4-9-27z"
+              fill="#8E5BE8"
+            />
+          </svg>
+        </motion.button>
+
+        {/* waddling penguin */}
+        <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 left-4 text-5xl opacity-70 sm:text-6xl"
+          className="pointer-events-none absolute bottom-5 right-[14%] text-6xl"
+          animate={
+            reduced ? undefined : { x: [0, -40, 0], rotate: [-8, 8, -8] }
+          }
+          transition={{
+            x: { duration: 8, repeat: Infinity },
+            rotate: { duration: 1, repeat: Infinity },
+          }}
         >
-          ⛄
-        </span>
-        <p className="pointer-events-none absolute inset-x-0 top-5 px-6 text-center text-sm font-bold text-white/90 sm:text-base">
-          Tap and swipe across the ice to freeze the air
+          🐧
+        </motion.span>
+
+        <p
+          aria-live="polite"
+          className="pointer-events-none absolute inset-x-4 top-5 mx-auto w-fit rounded-full bg-white px-5 py-2 text-center text-sm font-bold text-[#0B2A55] sm:text-base"
+        >
+          {line < 0 ? "Swipe to make snowflakes ❄️" : pipLines[line]}
         </p>
+
         <AnimatePresence>
           {flakes.map((f) => (
             <Flake key={f.id} {...f} />
